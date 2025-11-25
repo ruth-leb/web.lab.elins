@@ -1,0 +1,297 @@
+<!--
+  File: index.html
+  Updated: Enhanced UI + animations
+  Instructions: Save as index.html, open with Live Server in VS Code or open in browser.
+-->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Laboratorium Elektronika & Instrumentasi - Fisika Unhas</title>
+  <style>
+    :root{
+      --blue: #3b82f6; --pink: #f472b6; --yellow:#fbbf24; --green:#10b981; --white:#ffffff; --red:#ef4444; --darkblue:#1e40af; --bg:#0b1220; --surface: rgba(255,255,255,0.95); --muted: rgba(15,23,42,0.65);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      --glass: rgba(255,255,255,0.06);
+    }
+
+    /* Page base */
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      background: linear-gradient(135deg, rgba(11,18,32,1) 0%, rgba(6,10,20,1) 100%);
+      color:var(--surface);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:28px;
+      transition:background 500ms ease;
+      overflow:auto;
+    }
+
+    /* Subtle animated shapes in background */
+    .bg-shapes{position:fixed;inset:0;pointer-events:none;opacity:0.18}
+    .shape{position:absolute;border-radius:50%;filter:blur(40px);mix-blend-mode:screen;animation:float 12s ease-in-out infinite}
+    .s1{width:420px;height:420px;left:-80px;top:-60px;background:#3b82f6}
+    .s2{width:260px;height:260px;right:-40px;top:40px;background:#f472b6;animation-duration:10s}
+    .s3{width:180px;height:180px;left:10%;bottom:-60px;background:#10b981;animation-duration:14s}
+    @keyframes float{0%{transform:translateY(0) translateX(0)}50%{transform:translateY(-24px) translateX(8px)}100%{transform:translateY(0) translateX(0)}}
+
+    /* Layout */
+    .container{display:grid;grid-template-columns:360px 1fr;gap:28px;max-width:1200px;margin:0 auto}
+    @media (max-width:880px){.container{grid-template-columns:1fr;padding:0 8px}}
+
+    /* Menu */
+    .menu{padding:18px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));backdrop-filter:blur(6px);min-height:220px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.04);transform-style:preserve-3d;transition:transform 260ms cubic-bezier(.2,.9,.3,1),box-shadow 260ms,background 260ms}
+    .card:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg, rgba(255,255,255,0.02), transparent);opacity:0;transition:opacity 300ms}
+    .card:hover{transform:translateY(-10px) rotateX(4deg) scale(1.02);box-shadow:0 18px 40px rgba(2,6,23,0.4)}
+    .card:hover:before{opacity:1}
+    .card .label{z-index:2;font-weight:700;color:var(--surface);text-align:center}
+    .card .icon{width:28px;height:28px;margin-right:8px;opacity:0.95}
+
+    .card.active{outline:3px solid rgba(255,255,255,0.08)}
+
+    /* Right content panel */
+    .content{padding:26px;border-radius:16px;background:linear-gradient(180deg,#ffffff 100%, #ffffff 100%);color:var(--text-dark);min-height:420px;box-shadow:0 14px 40px rgba(2,6,23,0.28);overflow:auto}
+    .title{font-size:20px;margin:0 0 8px 0;color:#0f172a;display:flex;align-items:center;gap:12px}
+    .subtitle{color:var(--muted);margin:0 0 18px 0}
+    p{color:#0f172a;line-height:1.6}
+    ul{margin:10px 0 14px 18px;color:#0f172a}
+
+    /* Welcome card style */
+    .welcome{display:flex;flex-direction:column;gap:8px}
+    .welcome .big{font-size:28px;font-weight:800;color:#0b1220}
+    .typewriter{display:inline-block;border-right:2px solid rgba(0,0,0,0.06);padding-right:6px;animation:typeblink 900ms steps(1) infinite}
+    @keyframes typeblink{50%{border-color:transparent}}
+
+    /* Animated section transition */
+    .fade-in{animation:fadeInUp 420ms ease both}
+    @keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Buttons */
+    .toolbar{display:flex;gap:8px;margin-top:12px}
+    button.btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:700;box-shadow:0 6px 18px rgba(2,6,23,0.08)}
+    button.save{background:#0f172a;color:white}
+    button.clear{background:#ef4444;color:white}
+
+    /* Editable box */
+    .editable{min-height:140px;border-radius:10px;padding:12px;background:linear-gradient(180deg,#fff,#fff);border:1px solid rgba(15,23,42,0.04);color:#0f172a}
+
+    /* Tiny toast */
+    .toast{position:fixed;right:26px;bottom:26px;background:#111827;color:white;padding:10px 14px;border-radius:10px;box-shadow:0 8px 28px rgba(2,6,23,0.4);opacity:0;transform:translateY(12px);transition:all 260ms;pointer-events:none}
+    .toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+
+    /* Accent badges */
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px;background:rgba(0,0,0,0.06)}
+
+  </style>
+</head>
+<body>
+  <div class="bg-shapes" aria-hidden="true">
+    <div class="shape s1"></div>
+    <div class="shape s2"></div>
+    <div class="shape s3"></div>
+  </div>
+
+  <div class="container">
+    <nav class="menu" role="navigation" aria-label="Menu utama">
+      <div class="card" data-section="pengenalan">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L19 7.5V16.5L12 22L5 16.5V7.5L12 2Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="label">Pengenalan Lab</div>
+      </div>
+
+      <div class="card" data-section="peserta2023">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <div class="label">Peserta 2023</div>
+      </div>
+
+      <div class="card" data-section="tugasakhir">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <div class="label">Tugas Akhir</div>
+      </div>
+
+      <div class="card" data-section="dosen">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM6 20v-1a4 4 0 014-4h4a4 4 0 014 4v1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <div class="label">Dosen</div>
+      </div>
+
+      <div class="card" data-section="peserta2022">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 7h18M7 11h10M5 15h14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <div class="label">Peserta 2022</div>
+      </div>
+
+      <div class="card" data-section="matakuliah">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM7 6v12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <div class="label">Mata Kuliah</div>
+      </div>
+
+      <div class="card" data-section="informasi">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zM12 8v6M12 16h.01" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <div class="label">Informasi Umum</div>
+      </div>
+    </nav>
+
+    <main class="content" id="content" tabindex="0">
+      <div class="welcome fade-in">
+        <div class="big">Selamat datang di <span class="badge">Laboratorium Elektronika & Instrumentasi</span></div>
+        <div class="typewriter" id="welcomeText">Program Studi Fisika, Universitas Hasanuddin</div>
+        <p>Silakan pilih bagian dari menu di sebelah kiri. Tampilan latar dan gaya akan berubah menyesuaikan bagian yang dipilih. Gunakan angka 1–7 pada keyboard sebagai shortcut.</p>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">Tersimpan</div>
+
+  <script>
+    // Data (unchanged semantics) — colors are CSS variables
+    const DATA = {
+      pengenalan: { color: 'var(--pink)', title: 'Pengenalan Laboratorium', html: `...` },
+      peserta2023: { color: 'var(--yellow)', title: 'Peserta Lab 2023', html: `...` },
+      tugasakhir: { color: 'var(--green)', title: 'Tugas Akhir Senior', html: `...` },
+      dosen: { color: 'var(--white)', title: 'Dosen Laboratorium', html: `...` },
+      peserta2022: { color: 'var(--yellow)', title: 'Peserta Lab 2022', html: `...` },
+      matakuliah: { color: 'var(--red)', title: 'Mata Kuliah Laboratorium', html: `...` },
+      informasi: { color: 'var(--darkblue)', title: 'Informasi Umum', html: `...` }
+    };
+
+    // Full text content (kept separate for readability) — same content you requested
+    DATA.pengenalan.html = `
+      <p>Laboratorium Elektronika dan Instrumentasi adalah fasilitas praktik yang digunakan untuk mempelajari berbagai konsep dasar dan terapan dalam bidang elektronika, pengukuran, serta sistem instrumentasi. Di laboratorium ini mahasiswa dibimbing untuk memahami cara kerja komponen elektronik, merancang rangkaian, serta menganalisis sinyal yang dihasilkan. Selain itu, mahasiswa juga dilatih untuk mengoperasikan berbagai instrumen ukur secara benar dan aman, sehingga mampu memperoleh data pengukuran yang akurat dan dapat dipertanggungjawabkan.</p>
+      <p>Tujuan utama pembelajaran di laboratorium ini adalah memberikan pemahaman mendalam mengenai prinsip-prinsip dasar elektronika, seperti penggunaan resistor, kapasitor, transistor, maupun rangkaian operasional amplifier. Mahasiswa juga diajarkan bagaimana membaca dan menggambar rangkaian listrik, melakukan perakitan menggunakan breadboard atau PCB, serta memanfaatkan perangkat lunak simulasi. Pada bidang instrumentasi, praktikan diperkenalkan dengan berbagai sensor seperti sensor suhu, cahaya, jarak, tekanan, dan kelembapan, serta memahami bagaimana sinyal dari sensor tersebut diproses dan diolah menjadi informasi yang berguna.</p>
+      <p>Peralatan yang digunakan di laboratorium sangat beragam, mulai dari multimeter untuk pengukuran tegangan, arus, dan resistansi, osiloskop untuk melihat bentuk gelombang, hingga function generator sebagai sumber sinyal. Selain itu terdapat juga power supply DC, solder, LCR meter, breadboard, serta berbagai komponen elektronik. Pada sisi pemrograman dan kontrol, mahasiswa juga mempelajari penggunaan mikrokontroler seperti Arduino atau ESP32 untuk mengintegrasikan sensor dan aktuator dalam suatu sistem instrumentasi.</p>
+      <p>Dalam kegiatan laboratorium, aspek keselamatan kerja (K3) menjadi hal penting yang harus selalu dipatuhi. Mahasiswa diwajibkan memastikan rangkaian dalam kondisi mati sebelum disambungkan ke sumber tegangan, tidak menyentuh kabel bertegangan terbuka, serta menggunakan alat pelindung seperti kacamata ketika menyolder. Ketertiban dan kehati-hatian sangat diperlukan untuk mencegah kerusakan alat maupun kecelakaan kerja.</p>
+      <p>Secara keseluruhan, melalui kegiatan di Laboratorium Elektronika dan Instrumentasi, mahasiswa diharapkan mampu merancang, merakit, dan menganalisis rangkaian elektronika serta memahami teknik pengukuran dan pengolahan sinyal. Mahasiswa juga diharapkan dapat mengintegrasikan sensor, aktuator, dan mikrokontroler dalam suatu sistem yang berfungsi dengan baik, sehingga memiliki kompetensi praktis yang kuat dalam bidang elektronika dan instrumentasi.</p>
+    `;
+
+    DATA.peserta2023.html = `<ul>
+      <li>Ruth Lebang (H021231005)</li>
+      <li>Dandi Hartono (H021231007)</li>
+      <li>Nur Alik Katu (H021231041)</li>
+      <li>Ansar Mubaroq (H021231043)</li>
+      <li>Muh Asnawi (H021231027)</li>
+      <li>Sri Wahyuni SM (H021231053)</li>
+      <li>Juliyati Puspita Sari (H021231052)</li>
+      <li>Nur Amalia (H021231067)</li>
+      <li>Ulva Asriani Nur (H021231037)</li>
+      <li>Febrinesya Alfa Tandi Lion (H021231063)</li>
+      <li>Miswanja Batu Padang (H021231004)</li>
+      <li>Taskiyatunnaps (H021231055)</li>
+    </ul>`;
+
+    DATA.tugasakhir.html = `<ul><li>IoT</li><li>Superkapasitor</li></ul>`;
+
+    DATA.dosen.html = `<ul>
+      <li>Prof. Dr. Ir. Bidayatul Armynah, M.T</li>
+      <li>Prof. Dr. Arifin, M.T</li>
+      <li>Prof. Dr. Bualkar Abdullah, M.Eng.Sc.</li>
+      <li>Ida Laila, S.Si., M.Si</li>
+    </ul>`;
+
+    DATA.peserta2022.html = `<ul>
+      <li>Ahmad Aksa [H021221080]</li>
+      <li>Andi Muh. Iksha [H021221013]</li>
+      <li>Arninda Alam [H021221061]</li>
+      <li>Ata Sarungallo [H021221031]</li>
+      <li>Daniel Fortunatus [H021221046]</li>
+      <li>Dewi Risma Saputri [H021221040]</li>
+      <li>Dwiki Darmawan [H021221079]</li>
+      <li>Meisy Geni [H021221049]</li>
+      <li>Muh. Alyad Djufri [H021221026]</li>
+      <li>Muhajir [H021221007]</li>
+      <li>Mutiara Tsani Ramadhani [H021221027]</li>
+      <li>Nelvi Pirrin Patintingan [H021221022]</li>
+      <li>Reni Andriani [H021221062]</li>
+      <li>Reskiyani Fitri [H021221009]</li>
+      <li>Rijal Dafwatul Aisy Mursalim [H021221014]</li>
+      <li>Rita [H021221004]</li>
+      <li>Suniati Sappu Salosso' [H021221029]</li>
+      <li>Syafaruddin [H021221020]</li>
+    </ul>`;
+
+    DATA.matakuliah.html = `<ul>
+      <li>Instrumentasi medik</li>
+      <li>Sistem sensor</li>
+      <li>Mikrokontroler</li>
+      <li>Mikroprosesor</li>
+      <li>Elektronika Fisis 1</li>
+      <li>Elektronika Fisis 2</li>
+      <li>Praktikum Mikrokontroler</li>
+      <li>Praktikum Mikroprosesor</li>
+      <li>Praktikum elektronika fisis 1</li>
+      <li>Praktikum elektronika fisis 2</li>
+      <li>Sistem Instrumentasi</li>
+    </ul>`;
+
+    DATA.informasi.html = `<p>Bagian "Informasi Umum" bersifat dapat diedit oleh siapa pun — tuliskan pengumuman atau informasi yang ingin dibagikan. Perubahan disimpan secara lokal di browser Anda (localStorage).</p>
+      <div id="editable" class="editable" contenteditable="true" aria-label="Area informasi umum">Tulis informasi umum di sini...</div>
+      <div class="toolbar">
+        <button class="btn save" id="saveBtn">Simpan</button>
+        <button class="btn clear" id="clearBtn">Bersihkan</button>
+      </div>`;
+
+    // DOM refs
+    const menuCards = document.querySelectorAll('.menu .card');
+    const content = document.getElementById('content');
+    const toast = document.getElementById('toast');
+
+    function setActiveCard(section){
+      menuCards.forEach(c => c.classList.toggle('active', c.dataset.section === section));
+    }
+
+    function showToast(msg='Tersimpan'){
+      toast.textContent = msg; toast.classList.add('show');
+      setTimeout(()=> toast.classList.remove('show'), 2200);
+    }
+
+    function openSection(section){
+      const data = DATA[section]; if(!data) return;
+      // smooth background change using CSS var fallback
+      document.body.style.transition = 'background 420ms ease';
+      document.body.style.background = `linear-gradient(135deg, ${getComputedStyle(document.documentElement).getPropertyValue(data.color) || data.color} 0%, rgba(6,10,20,1) 100%)`;
+
+      content.innerHTML = `<h1 class=\"title\">${data.title}</h1><div class=\"subtitle\">Program Studi Fisika, Universitas Hasanuddin</div><div class=\"fade-in\">${data.html}</div>`;
+
+      setActiveCard(section);
+
+      // Informasi khusus
+      if(section === 'informasi'){
+        const editable = document.getElementById('editable');
+        const saved = localStorage.getItem('informasi_umum'); if(saved) editable.innerHTML = saved;
+        document.getElementById('saveBtn').addEventListener('click', ()=>{ localStorage.setItem('informasi_umum', editable.innerHTML); showToast('Informasi tersimpan'); });
+        document.getElementById('clearBtn').addEventListener('click', ()=>{ if(confirm('Hapus isi informasi umum?')){ editable.innerHTML=''; localStorage.removeItem('informasi_umum'); showToast('Dihapus'); }});
+      }
+
+      // small entrance animation
+      requestAnimationFrame(()=>{ const f = content.querySelector('.fade-in'); if(f) f.style.animation = 'fadeInUp 420ms ease both'; });
+
+      content.querySelectorAll('li').forEach(li => li.style.opacity = 0);
+      // stagger list items fade in
+      setTimeout(()=>{
+        const items = content.querySelectorAll('li'); items.forEach((li,i)=> setTimeout(()=> li.style.transition='opacity 360ms ease', li.style.opacity=1, i*60));
+      },160);
+
+      content.focus();
+    }
+
+    // Attach handlers
+    menuCards.forEach(card => card.addEventListener('click', ()=> openSection(card.dataset.section)));
+
+    // keyboard shortcuts 1..7
+    window.addEventListener('keydown', (e)=>{
+      const map = ['pengenalan','peserta2023','tugasakhir','dosen','peserta2022','matakuliah','informasi'];
+      if(e.key >= '1' && e.key <= '7'){ openSection(map[Number(e.key)-1]); }
+    });
+
+    // Typewriter welcome text (gentle)
+    const wtxt = document.getElementById('welcomeText');
+    const welcomeString = 'Program Studi Fisika, Universitas Hasanuddin';
+    let idx=0; function type(){ if(idx<=welcomeString.length){ wtxt.textContent = welcomeString.slice(0,idx++); setTimeout(type, 30);} else setTimeout(()=> idx=0 && type(), 4000); }
+    type();
+
+    // initial state
+    document.body.style.background = 'linear-gradient(135deg, var(--blue) 0%, rgba(6,10,20,1) 100%)';
+
+  </script>
+</body>
+</html>
